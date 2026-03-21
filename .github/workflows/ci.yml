@@ -7,7 +7,25 @@ on:
     branches: [main]
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+            frontend:
+              - 'frontend/**'
+
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     name: Backend (lint + test)
     runs-on: ubuntu-latest
 
@@ -36,12 +54,14 @@ jobs:
       - name: Upload coverage report
         uses: codecov/codecov-action@v5
         with:
-          files: backend/coverage.xml
+          files: coverage.xml
           flags: backend
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     name: Frontend (type-check + build)
     runs-on: ubuntu-latest
 
